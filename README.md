@@ -33,8 +33,11 @@
    Проверка на устройстве — установкой `app-release.apk` из релиза (не debug).
 
 ## Автообновление
-* Пункт «Проверить обновления» в настройках: `UpdateManager` читает `repos/ntvampire/GigaAssist/releases/latest` (GitHub API, без токена в пределах rate-limit), сравнивает `tag_name` с `versionName`, скачивает APK из assets релиза во внутренний кэш (внешнее хранилище не нужно) и запускает установку через `FileProvider` + `ACTION_VIEW` (тип `application/vnd.android.package-archive`). Если системное «Установка из этого источника» выключено (API 26+) — открывает `ACTION_MANAGE_UNKNOWN_APP_SOURCES`.
-* Релиз-тег — версия: `v1.1.0` ↔ `versionName = "1.1.0"` (`versionCode` 2). Новее тег → обновление предлагается; тот же или старее → «Установлена последняя версия».
+* Репозиторий **публичный** (обязательно, см. ниже почему). `UpdateManager` читает `repos/ntvampire/GigaAssist/releases/latest` **анонимно** (без токена; токен в приложение встраивать нельзя — утечка), сравнивает `tag_name` с `versionName`, скачивает APK из assets релиза во внутренний кэш (внешнее хранилище не нужно) и запускает установку через `FileProvider` + `ACTION_VIEW` (тип `application/vnd.android.package-archive`). Если системное «Установка из этого источника» выключено (API 26+) — открывает `ACTION_MANAGE_UNKNOWN_APP_SOURCES`.
+* Почему публичный: приватный репо отдаёт анонимному GitHub API 403/404 на `releases/latest` → проверка обновлений из приложения ломается. Альтернатива (PAT в приложении) — утечка токена, не делаем. Rate limit без токена ~60 запросов/час с одного IP — для ручной «Проверить обновления» хватает; массовые установки — отдельный вопрос (не v1).
+* Релиз-тег **обязан совпадать** с `versionName`: `v1.1.0` ↔ `versionName = "1.1.0"` (`versionCode` 2). Workflow `.github/workflows/release.yml` (запуск по push тега `v*`) сам падает, если тег не сошёлся с `versionName` (fail-fast до сборки).
+* Имя релизного APK в GitHub: `GigaAssist-v<tag>.apk` (например `GigaAssist-v1.1.0.apk`) — файл переименовывает workflow при загрузке в релиз; локально после `assembleRelease` остаётся `app/build/outputs/apk/release/app-release.apk`.
+* Сборка/подпись в CI: keystore декодируется из secret `RELEASE_KEYSTORE_BASE64` в `$RUNNER_TEMP` (в репо и в логах не появляется), пароли — только из secrets (`RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); в коде, `gradle.properties` и коммитах секретов нет. APK универсальный: arm64-v8a + armeabi-v7a + x86 + x86_64 (один файл на любую архитектуру устройства).
 
 ## Выбор помощника в системе
 Чтобы назначить GigaAssist помощником по умолчанию:
