@@ -61,7 +61,7 @@ class AssistantActivity : ComponentActivity() {
     @Composable
     fun ChatScreen() {
         val context = LocalContext.current
-        val messages = remember { mutableStateListOf<ChatMessage>() }
+        val messages = remember { mutableStateListOf(ChatMessage("assistant", "Привет! Я GigaAssist. Спроси что-нибудь — отвечу голосом и в чате.")) }
         var input by remember { mutableStateOf("") }
         var inFlight by remember { mutableStateOf(false) }
         // TODO: v1 — из активности нет AssistStructure, контекст экрана заглушен.
@@ -149,20 +149,22 @@ fun AssistOverlayPanel(
     onOpenChat: () -> Unit,
     onRetry: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-        shape = MaterialTheme.shapes.medium,
-        shadowElevation = 8.dp
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = "GigaAssist", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = answer, style = MaterialTheme.typography.bodyMedium)
-            if (answer.isNotEmpty() && !inFlight) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onOpenChat, modifier = Modifier.weight(1f)) { Text("Открыть чат") }
-                    Button(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("Повторить") }
+    if (answer.isNotEmpty() || inFlight) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+            shape = MaterialTheme.shapes.medium,
+            shadowElevation = 8.dp
+        ) {
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(text = "GigaAssist", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(text = answer, style = MaterialTheme.typography.bodyMedium)
+                if (answer.isNotEmpty() && !inFlight) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onOpenChat, modifier = Modifier.weight(1f)) { Text("Открыть чат") }
+                        Button(onClick = onRetry, modifier = Modifier.weight(1f)) { Text("Повторить") }
+                    }
                 }
             }
         }

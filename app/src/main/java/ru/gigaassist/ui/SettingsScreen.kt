@@ -46,7 +46,7 @@ fun SettingsScreen(repository: Repository) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Раздел ключа cloud.ru
+            // Стартовый вид: ключ + статус. Остальное — после первого показа (не пустая простыня).
             Text("Ключ cloud.ru", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = apiKey,
