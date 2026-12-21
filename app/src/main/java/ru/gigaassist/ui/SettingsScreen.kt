@@ -3,7 +3,10 @@ package ru.gigaassist.ui
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
@@ -15,6 +18,18 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ru.gigaassist.data.Repository
 import ru.gigaassist.update.UpdateManager
+import ru.gigaassist.ui.theme.GigaAssistTheme
+
+class SettingsActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            GigaAssistTheme {
+                SettingsScreen(repository = Repository(applicationContext))
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,26 +99,24 @@ fun SettingsScreen(repository: Repository) {
                 )
             }
 
+            // Выравнивание пунктов и чекбоксов единое: подпись в weight(1f), радио/чекбокс фиксированной ширины, всё по центру по вертикали — не «прыгает».
             if (showAll) {
                 Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-                // Раздел голосового ввода
                 Text("Голосовой ввод", style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = voiceMode == 0, onClick = { voiceMode = 0 })
-                    Text("Системный распознаватель")
-                    Spacer(Modifier.width(16.dp))
+                    Text("Системный распознаватель", modifier = Modifier.weight(1f))
                     RadioButton(selected = voiceMode == 1, onClick = { voiceMode = 1 })
-                    Text("On-device STT")
+                    Text("On-device STT", modifier = Modifier.weight(1f))
                 }
 
                 Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-                // Озвучка в чате
                 Text("Озвучка ответов", style = MaterialTheme.typography.titleMedium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = ttsInChat, onCheckedChange = { ttsInChat = it })
-                    Text("Озвучка ответов в чате")
+                    Text("Озвучка ответов в чате", modifier = Modifier.weight(1f))
                 }
 
                 Divider(modifier = Modifier.padding(vertical = 8.dp))
@@ -121,7 +134,16 @@ fun SettingsScreen(repository: Repository) {
                                 updateStatus = "Ошибка: ${result.exceptionOrNull()?.message}"
                             }
                             release == null -> {
-                                updateStatus = "Установлена последняя версия (${updateManager.currentVersion})"
+                                // Fallback: releases/latest может указывать на старый тег (индексация/403) —
+                                // смотрим список релизов, есть ли новее установленной. Не полагаемся на флаг latest.
+                                val newer = updateManager.findNewerReleaseFromList()
+                                if (newer != null) {
+                                    updateStatus = "Найден ${newer.tagName} (${newer.apkName}), скачиваю…"
+                                    val ok = updateManager.downloadAndInstall(newer)
+                                    updateStatus = if (ok) "Запущена установка ${newer.tagName}" else "Скачивание не удалось — проверьте интернет/GitHub"
+                                } else {
+                                    updateStatus = "Установлена последняя версия (${updateManager.currentVersion})"
+                                }
                             }
                             else -> {
                                 updateStatus = "Найден ${release.tagName} (${release.apkName}), скачиваю…"

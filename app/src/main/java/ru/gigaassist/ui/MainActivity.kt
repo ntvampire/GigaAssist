@@ -23,18 +23,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-@Composable
-fun MainScreen() {
-    val context = LocalContext.current
-    val repository = remember { Repository(context) }
-    SettingsScreen(repository = repository)
-}
-
-@Preview(showBackground = true)
-@Composable
-fun SettingsPreview() {
-    GigaAssistTheme {
-        MainScreen()
-    }
-}

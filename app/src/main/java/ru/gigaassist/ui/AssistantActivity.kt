@@ -1,5 +1,6 @@
 package ru.gigaassist.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
@@ -72,7 +73,14 @@ class AssistantActivity : ComponentActivity() {
 
         Scaffold(
             topBar = {
-                TopAppBar(title = { Text("GigaAssist — чат") })
+                TopAppBar(
+                    title = { Text("GigaAssist") },
+                    actions = {
+                        IconButton(onClick = { openSettings() }) {
+                            Text("⚙", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                )
             }
         ) { padding ->
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -139,6 +147,11 @@ class AssistantActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun openSettings() {
+        val intent = Intent(this, SettingsActivity::class.java)
+        startActivity(intent)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,7 +171,7 @@ fun AssistOverlayPanel(
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(text = "GigaAssist", style = MaterialTheme.typography.titleMedium)
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = answer, style = MaterialTheme.typography.bodyMedium)
+                Text(text = if (inFlight) "…" else answer, style = MaterialTheme.typography.bodyMedium)
                 if (answer.isNotEmpty() && !inFlight) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

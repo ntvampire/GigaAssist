@@ -168,5 +168,47 @@ class UpdateManager(
         }
         return false
     }
+
+    /**
+     * Ищет в списке релизов первый (самый новый) новее установленной versionName.
+     * Фолбэк, когда releases/latest отдаёт устаревший тег (индексация флага latest / 403).
+     * Публичное репо — анонимно; rate-limit ~60/ч/IP хватает для ручных проверок.
+     */
+    suspend fun findNewerReleaseFromList(): ReleaseInfo? = withContext(Dispatchers.IO) {
+        runCatching {
+            val url = java.net.URL("https://api.github.com/repos/$githubRepoOwner/$githubRepoName/releases?per_page=30")
+            val conn = url.openConnection() as java.net.HttpURLConnection
+            conn.requestMethod = "GET"
+            conn.setRequestProperty("Accept", "application/vnd.github.v3+json")
+            conn.connectTimeout = 30_000
+            conn.readTimeout = 10_000
+            if (conn.responseCode != 200) return@runCatching null
+            val arr = org.json.JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val tag = obj.getString("tag_name").removePrefix("v")
+                if (!isNewerVersion(tag, currentVersion)) continue
+                val assets = obj.getJSONArray("assets")
+                var apkName = ""
+                var apkUrl = ""
+                var apkSize = 0L
+                for (j in 0 until assets.length()) {
+                    val a = assets.getJSONObject(j)
+                    val n = a.getString("name")
+                    if (n.endsWith(".apk", ignoreCase = true)) { apkName = n; apkUrl = a.getString("browser_download_url"); apkSize = a.optLong("size", 0L); break }
+                }
+                if (apkUrl.isNotEmpty()) {
+                    return@runCatching ReleaseInfo(
+                        tagName = obj.getString("tag_name"),
+                        htmlUrl = obj.optString("html_url", ""),
+                        apkName = apkName,
+                        apkUrl = apkUrl,
+                        size = apkSize
+                    )
+                }
+            }
+            null
+        }.getOrNull()
+    }
 }
 // end update manager (github releases, internal cache install)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strict flat foreground: white monogram "G" on transparent, no gradient, no shadow.
+     Glyph drawn as a stroked ring with a horizontal bar (recognizable "G"), white #FFFFFF. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ring (stroke) — the bowl of the G -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="11"
+        android:strokeLineCap="round"
+        android:pathData="M54,18a36,36 0 1,0 0,72a36,36 0 1,0 0,-72z" />
+    <!-- horizontal bar closing the G mouth -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,46c-6.6,0 -12,5.4 -12,12s5.4,12 12,12c6.6,0 12,-5.4 12,-12s-5.4,-12 -12,-12zM60,64h-12v-8h12v8z" />
+</vector>

@@ -5,28 +5,30 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.GigaAssist">
 
-        <!-- MainActivity: Лаунчер приложения, вход в настройки и полный чат -->
+        <!-- MainActivity: вход в настройки (лаунчер НЕ чат — чат открывается долгим «Домой» через AssistantActivity/ASSIST; полноценное приложение-помощник = оверлей + чат, не launcher-чат) -->
         <activity
             android:name=".ui.MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.GigaAssist.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- AssistantActivity: Полный экран чата (принимает ACTION_ASSIST для совместимости, но основной вызов идет через VoiceInteractionService) -->
+        <!-- AssistantActivity: полный экран чата (ACTION_ASSIST — вызов долгим «Домой»; сюда же шестерёнка настроек из чата) -->
         <activity
             android:name=".ui.AssistantActivity"
             android:exported="true"
