@@ -1,0 +1,50 @@
+# Gradle
+.gradle/
+build/
+*/build/
+*/out/
+*/bin/
+
+# Local configuration file (sdk path)
+local.properties
+
+# Editor folders
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Keystore files
+*.jks
+*.keystore
+
+# Environment variables / Secrets
+.env
+*.env
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+
+# Captures
+*.cap
+
+# Generated files
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IntelliJ
+atlassian-ide-plugin.xml
+
+# Miscellaneous
+*.class
+*.bak
+*.swp
+*~

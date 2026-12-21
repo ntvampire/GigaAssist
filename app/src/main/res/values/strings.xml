@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GigaAssist</string>
+    <string name="settings_title">Настройки GigaAssist</string>
+    <string name="cloudru_key_title">Ключ cloud.ru</string>
+    <string name="cloudru_key_hint">Введите ваш API-ключ</string>
+    <string name="check_key">Проверить</string>
+    <string name="reset_key">Сбросить ключ</string>
+    <string name="voice_input_title">Голосовой ввод</string>
+    <string name="voice_input_system">Системный распознаватель</string>
+    <string name="voice_input_on_device">On-device STT</string>
+    <string name="tts_title">Озвучка ответов</string>
+    <string name="tts_in_chat">Озвучка в чате</string>
+    <string name="choose_assistant">Выбрать GigaAssist цифровым помощником</string>
+    <string name="ignore_battery">Выключить оптимизацию батареи для приложения</string>
+    <string name="about_title">О программе</string>
+    <string name="about_text">Версия 1.0\n\nЧто работает:\n- Вызов долгим нажатием «Домой»\n- Голосовой ввод и озвучка\n- Контекст экрана (текст view-иерархии)\n- Отправка скриншота (опционально)\n\nОграничения:\n- Нет фразы-триггера (системное ограничение)\n- В окнах FLAG_SECURE контекст экрана недоступен\n- Работа под белыми списками интернета требует доступности хостов cloud.ru</string>
+</resources>
