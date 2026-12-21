@@ -4,15 +4,14 @@
 Приложение заменяет системного цифрового помощника на Android. Вызывается долгим нажатием кнопки «Домой» или свайпом вверх. Обращается к GigaChat API (cloud.ru) с личным API-ключом пользователя.
 
 ## Сборка проекта
-1. Установите JDK 17+ (на ПК установлен JDK 21).
-2. Убедитесь, что пути к Android SDK и Gradle добавлены в переменную окружения PATH:
-   * SDK: `D:\Projects\AndroidSDK\cmdline-tools\latest\bin`, `D:\Projects\AndroidSDK\platform-tools`
-   * Gradle: `D:\Projects\Tools\Gradle\gradle-8.7\bin`
-3. Откройте проект в Android Studio или выполните сборку через терминал:
+1. JDK 17 (на ПК установлены JDK 17 и 21; сборка идёт на JDK 17: `D:\Projects\AndroidSDK\jdk-17`).
+2. Android SDK: `D:\Projects\AndroidSDK` (platforms/android-34, build-tools 34.0.0), Gradle 8.11.1: `D:\Projects\Tools\Gradle\gradle-8.11.1\bin` (в PATH можно не добавлять — используется wrapper `gradlew`).
+3. Сборка и проверка приложения — через релиз в репозитории GitHub (готовый `app-debug.apk` в релизах):
    ```powershell
    cd D:\Projects\GigaAssist
    gradlew assembleDebug
    ```
+   Результат: `app\build\outputs\apk\debug\app-debug.apk`, затем `gh release create` с приложенным APK.
 
 ## Выбор помощника в системе
 Чтобы назначить GigaAssist помощником по умолчанию:
