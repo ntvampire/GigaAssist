@@ -48,3 +48,7 @@ atlassian-ide-plugin.xml
 *.bak
 *.swp
 *~
+
+# Built APK artifacts (release assets live in GitHub Releases, not in git)
+*.apk
+
