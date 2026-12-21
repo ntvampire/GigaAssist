@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="md_theme_light_primary">#FF006E6A</color>
+    <color name="md_theme_light_onPrimary">#FFFFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#FF59F6ED</color>
+    <color name="md_theme_light_onPrimaryContainer">#FF00211E</color>
+    <color name="md_theme_light_secondary">#FF4D615F</color>
+    <color name="md_theme_light_onSecondary">#FFFFFFFF</color>
+    <color name="md_theme_light_secondaryContainer">#FFCFEAE7</color>
+    <color name="md_theme_light_onSecondaryContainer">#FF09201D</color>
+    <color name="md_theme_light_tertiary">#FF34685E</color>
+    <color name="md_theme_light_onTertiary">#FFFFFFFF</color>
+    <color name="md_theme_light_tertiaryContainer">#FFB6ECE0</color>
+    <color name="md_theme_light_onTertiaryContainer">#FF0D201B</color>
+    <color name="md_theme_light_background">#FFFBFCFB</color>
+    <color name="md_theme_light_onBackground">#FF1A1C1B</color>
+    <color name="md_theme_light_surface">#FFFBFCFB</color>
+    <color name="md_theme_light_onSurface">#FF1A1C1B</color>
+    <color name="md_theme_light_surfaceVariant">#FFE1E4E1</color>
+    <color name="md_theme_light_onSurfaceVariant">#FF444944</color>
+    <color name="md_theme_light_outline">#FF747975</color>
+    <color name="md_theme_light_error">#FFBA1A1A</color>
+    <color name="md_theme_light_onError">#FFFFFFFF</color>
+    <color name="md_theme_light_errorContainer">#FFFFDAD6</color>
+    <color name="md_theme_light_onErrorContainer">#FF410002</color>
+    <color name="md_theme_light_inverseSurface">#FF2F3130</color>
+    <color name="md_theme_light_inverseOnSurface">#FFF1F2F1</color>
+    <color name="md_theme_light_inversePrimary">#FF4FD8CF</color>
+    <color name="giga_background">#FFFBFCFB</color>
+</resources>
+<!-- end colors -->

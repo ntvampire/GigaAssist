@@ -2,11 +2,11 @@ package ru.gigaassist.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,25 +15,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import ru.gigaassist.data.Repository
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(repository: Repository) {
     val context = LocalContext.current
     var apiKey by remember { mutableStateOf(repository.getApiKey() ?: "") }
     var isChecking by remember { mutableStateOf(false) }
     var tokenStatus by remember { mutableStateOf<String?>(null) }
-    var showBatteryDialog by remember { mutableStateOf(false) }
 
-    val requestPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        // Результат запроса разрешения на игнорирование оптимизации батареи
-    }
+    // Локальные настройки (v1: в памяти, не persisted — Persistent-хранилище только для ключа).
+    var voiceMode by remember { mutableStateOf(0) } // 0 - системный, 1 - on-device STT
+    var ttsInChat by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Настройки GigaAssist") }
-            )
+            TopAppBar(title = { Text("Настройки GigaAssist") })
         }
     ) { paddingValues ->
         Column(
@@ -51,13 +47,11 @@ fun SettingsScreen(repository: Repository) {
                 label = { Text("Введите API-ключ") },
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
                     isChecking = true
-                    tokenStatus = "Проверка..."
-                    // TODO: Вызов OAuth-обмена
+                    tokenStatus = "Проверка…"
+                    // TODO: Вызов OAuth-обмена ключа на access token
                     isChecking = false
                     tokenStatus = "Токен получен (заглушка)"
                 }, enabled = !isChecking) {
@@ -72,14 +66,16 @@ fun SettingsScreen(repository: Repository) {
                 }
             }
             if (tokenStatus != null) {
-                Text(text = tokenStatus ?: "", color = if (tokenStatus?.contains("ошибка") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                Text(
+                    text = tokenStatus ?: "",
+                    color = if (tokenStatus?.contains("ошибка") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                )
             }
 
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
             // Раздел голосового ввода
             Text("Голосовой ввод", style = MaterialTheme.typography.titleMedium)
-            var voiceMode by remember { mutableStateOf(0) } // 0 - System, 1 - On-device
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(selected = voiceMode == 0, onClick = { voiceMode = 0 })
                 Text("Системный распознаватель")
@@ -91,7 +87,7 @@ fun SettingsScreen(repository: Repository) {
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
             // Озвучка в чате
-            var ttsInChat by remember { mutableStateOf(false) }
+            Text("Озвучка ответов", style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = ttsInChat, onCheckedChange = { ttsInChat = it })
                 Text("Озвучка ответов в чате")
@@ -101,8 +97,9 @@ fun SettingsScreen(repository: Repository) {
 
             // Системные действия
             Button(onClick = {
+                // Открываем системный экран «Приложения по умолчанию» -> Цифровой помощник
                 val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                intent.data = android.net.Uri.fromParts("package", context.packageName, null)
+                intent.data = Uri.fromParts("package", context.packageName, null)
                 context.startActivity(intent)
             }) {
                 Text("Выбрать GigaAssist помощником")
@@ -111,8 +108,8 @@ fun SettingsScreen(repository: Repository) {
             Button(onClick = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                    intent.data = android.net.Uri.parse("package:${context.packageName}")
-                    requestPermissionLauncher.launch(intent)
+                    intent.data = Uri.parse("package:${context.packageName}")
+                    context.startActivity(intent)
                 } else {
                     val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                     context.startActivity(intent)

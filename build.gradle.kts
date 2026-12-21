@@ -1,0 +1,1 @@
+// Root project — плагины подключаются на уровне модуля app (см. settings.gradle.kts pluginManagement).

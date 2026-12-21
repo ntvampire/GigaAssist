@@ -29,7 +29,7 @@ data class ImageUrl(
 
 data class ChatCompletionResponse(
     val id: String,
-    val object: String,
+    @Json(name = "object") val objType: String,
     val created: Long,
     val model: String,
     val choices: List<Choice>

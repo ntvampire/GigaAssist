@@ -1,41 +1,35 @@
 package ru.gigaassist.service
 
-import android.app.assist.AssistStructure
 import android.os.Bundle
 import android.service.voice.VoiceInteractionService
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.ComposeView
-import androidx.core.view.LayoutInflaterCompat
+import android.speech.tts.TextToSpeech
+import ru.gigaassist.data.Repository
+import ru.gigaassist.network.GigaChatClient
+import java.util.*
 
 class GigaAssistVoiceInteractionService : VoiceInteractionService() {
 
+    lateinit var repository: Repository
+    lateinit var gigaChatClient: GigaChatClient
+    var tts: TextToSpeech? = null
+
     override fun onCreate() {
         super.onCreate()
-        // Инициализация сети, хранилища ключей и TTS
+        repository = Repository(this)
+        gigaChatClient = GigaChatClient(this, repository)
+        initTts()
     }
 
-    override fun onHandleAssist(
-        data: AssistStructure?,
-        content: Bundle?,
-        callback: VoiceInteractionService.AssistStructureCallback?
-    ) {
-        // Сбор текста view-иерархии и опционально скриншота
-        // Отправка запроса к GigaChat
-        // Отображение ответа в оверлей-панели
-    }
-
-    override fun onCreateContentView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        return ComposeView(this).apply {
-            setContent {
-                // UI оверлей-панели вызова
+    private fun initTts() {
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale.getDefault()
             }
         }
     }
+
+    fun speakAnswer(text: String) {
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "GIGA_ANSWER")
+    }
 }
+// end minimal service
