@@ -49,13 +49,19 @@ jobs:
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
 
-      - name: Fail fast if version tag and versionName disagree
+      - name: Resolve app versionName (authoritative for the APK file name, works for tag push and dispatch)
+        run: |
+          set -euo pipefail
+          GRADLE_VER="$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)"
+          echo "APP_VERSION=$GRADLE_VER" >> "$GITHUB_ENV"
+
+      - name: Fail fast (tag push only): version tag and versionName must agree
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME#v}"
-          GRADLE_VER="$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)"
-          if [ "$TAG" != "$GRADLE_VER" ]; then
-            echo "::error::Tag v$TAG does not match versionName $GRADLE_VER in app/build.gradle.kts"
+          if [ "$TAG" != "$APP_VERSION" ]; then
+            echo "::error::Tag v$TAG does not match versionName $APP_VERSION in app/build.gradle.kts"
             exit 1
           fi
 
@@ -67,8 +73,8 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
 
-      - name: Rename APK to GigaAssist-v<tag>.apk
-        run: cp "app/build/outputs/apk/release/app-release.apk" "GigaAssist-v${GITHUB_REF_NAME}.apk"
+      - name: Rename APK to GigaAssist-v<versionName>.apk
+        run: cp "app/build/outputs/apk/release/app-release.apk" "GigaAssist-v${APP_VERSION}.apk"
 
       - name: Upload to GitHub Release (create or update)
         run: |
