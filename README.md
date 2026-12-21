@@ -6,12 +6,35 @@
 ## Сборка проекта
 1. JDK 17 (на ПК установлены JDK 17 и 21; сборка идёт на JDK 17: `D:\Projects\AndroidSDK\jdk-17`).
 2. Android SDK: `D:\Projects\AndroidSDK` (platforms/android-34, build-tools 34.0.0), Gradle 8.11.1: `D:\Projects\Tools\Gradle\gradle-8.11.1\bin` (в PATH можно не добавлять — используется wrapper `gradlew`).
-3. Сборка и проверка приложения — через релиз в репозитории GitHub (готовый `app-debug.apk` в релизах):
+3. Debug-сборка (быстрая проверка):
    ```powershell
    cd D:\Projects\GigaAssist
    gradlew assembleDebug
    ```
-   Результат: `app\build\outputs\apk\debug\app-debug.apk`, затем `gh release create` с приложенным APK.
+   Результат: `app\build\outputs\apk\debug\app-debug.apk`.
+4. Release-сборка (подписанный APK для установки на устройство и для релиза в GitHub):
+   ```powershell
+   $env:RELEASE_KEYSTORE_PATH="D:\Projects\Keys\gigaassist-release.jks"
+   $env:RELEASE_KEYSTORE_PASSWORD="<пароль>"
+   $env:RELEASE_KEY_ALIAS="gigaassist"
+   $env:RELEASE_KEY_PASSWORD="<пароль>"
+   gradlew assembleRelease
+   ```
+   Результат: `app\build\outputs\apk\release\app-release.apk` (подписан release-ключом).
+   **Безопасность подписи:** keystore лежит ВНЕ репозитория (`D:\Projects\Keys\`, не в `D:\Projects\GigaAssist`), в git не попадает (`.gitignore` исключает `*.jks`/`*.keystore`/`*.env`). Пароли передаются только переменными окружения процесса сборки и нигде не записываются в файлы проекта (в `gradle.properties` и в коде секретов нет).
+5. Проверка подписи собранного APK:
+   ```powershell
+   & "D:\Projects\AndroidSDK\build-tools\34.0.0\apksigner.bat" verify --print-certs "app\build\outputs\apk\release\app-release.apk"
+   ```
+6. Публикация для проверки на устройстве (релиз в GitHub с подписанным APK):
+   ```powershell
+   gh release create v1.1.0 "app\build\outputs\apk\release\app-release.apk" --title "GigaAssist 1.1.0" --notes "..."
+   ```
+   Проверка на устройстве — установкой `app-release.apk` из релиза (не debug).
+
+## Автообновление
+* Пункт «Проверить обновления» в настройках: `UpdateManager` читает `repos/ntvampire/GigaAssist/releases/latest` (GitHub API, без токена в пределах rate-limit), сравнивает `tag_name` с `versionName`, скачивает APK из assets релиза во внутренний кэш (внешнее хранилище не нужно) и запускает установку через `FileProvider` + `ACTION_VIEW` (тип `application/vnd.android.package-archive`). Если системное «Установка из этого источника» выключено (API 26+) — открывает `ACTION_MANAGE_UNKNOWN_APP_SOURCES`.
+* Релиз-тег — версия: `v1.1.0` ↔ `versionName = "1.1.0"` (`versionCode` 2). Новее тег → обновление предлагается; тот же или старее → «Установлена последняя версия».
 
 ## Выбор помощника в системе
 Чтобы назначить GigaAssist помощником по умолчанию:

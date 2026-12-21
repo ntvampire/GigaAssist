@@ -1,4 +1,6 @@
-﻿plugins {
+﻿import org.gradle.api.GradleException
+
+plugins {
     id("com.android.application") version "8.9.0"
     id("org.jetbrains.kotlin.android") version "2.1.0"
     id("org.jetbrains.kotlin.plugin.compose")
@@ -12,8 +14,8 @@ android {
         applicationId = "ru.gigaassist"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -21,9 +23,27 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            // Подпись ТОЛЬКО из переменных окружения процесса сборки. Ключ и пароли не хранятся
+            // в репозитории/gradle.properties (в git только *.jks/*.keystore/*.env в .gitignore).
+            // Ключ живёт ВНЕ репо: D:\Projects\Keys\gigaassist-release.jks.
+            // Поля пустые, пока env не задан — configure-фаза не падает (assembleDebug работает).
+            val ksPath = System.getenv("RELEASE_KEYSTORE_PATH") ?: ""
+            val ksPass = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: ""
+            val ka = System.getenv("RELEASE_KEY_ALIAS") ?: ""
+            val kp = System.getenv("RELEASE_KEY_PASSWORD") ?: ""
+            if (ksPath.isNotBlank()) storeFile = file(ksPath)
+            if (ksPass.isNotBlank()) storePassword = ksPass
+            if (ka.isNotBlank()) keyAlias = ka
+            if (kp.isNotBlank()) keyPassword = kp
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -92,4 +112,26 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Release-подпись ТОЛЬКО из env процесса сборки. Без env assembleRelease падает (лениво,
+// после AGP-evaluation, когда задача уже существует; assembleDebug не затрагивается).
+afterEvaluate {
+    tasks.named("assembleRelease") {
+        doFirst {
+            val missing = listOf(
+                "RELEASE_KEYSTORE_PATH" to System.getenv("RELEASE_KEYSTORE_PATH"),
+                "RELEASE_KEYSTORE_PASSWORD" to System.getenv("RELEASE_KEYSTORE_PASSWORD"),
+                "RELEASE_KEY_ALIAS" to System.getenv("RELEASE_KEY_ALIAS"),
+                "RELEASE_KEY_PASSWORD" to System.getenv("RELEASE_KEY_PASSWORD")
+            ).filter { it.second.isNullOrBlank() }.map { it.first }
+            if (missing.isNotEmpty()) {
+                throw GradleException(
+                    "Release signing keys not set in environment: ${missing.joinToString(", ")}. " +
+                        "Set them in the build process (keystore must live OUTSIDE the repo, e.g. D:\\Projects\\Keys). " +
+                        "Values are never written to gradle.properties or git."
+                )
+            }
+        }
+    }
 }

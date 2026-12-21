@@ -1,6 +1,5 @@
 package ru.gigaassist.ui
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,15 +12,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import ru.gigaassist.data.Repository
+import ru.gigaassist.update.UpdateManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(repository: Repository) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val updateManager = remember { UpdateManager(context, "ntvampire", "GigaAssist") }
+
     var apiKey by remember { mutableStateOf(repository.getApiKey() ?: "") }
     var isChecking by remember { mutableStateOf(false) }
     var tokenStatus by remember { mutableStateOf<String?>(null) }
+
+    var updateStatus by remember { mutableStateOf<String?>(null) }
+    var isUpdating by remember { mutableStateOf(false) }
 
     // Локальные настройки (v1: в памяти, не persisted — Persistent-хранилище только для ключа).
     var voiceMode by remember { mutableStateOf(0) } // 0 - системный, 1 - on-device STT
@@ -95,6 +102,45 @@ fun SettingsScreen(repository: Repository) {
 
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
+            // Обновления
+            Text("Обновления", style = MaterialTheme.typography.titleMedium)
+            Button(onClick = {
+                scope.launch {
+                    isUpdating = true
+                    updateStatus = "Проверка обновлений…"
+                    val result = updateManager.checkForUpdate()
+                    val release = result.getOrNull()
+                    when {
+                        result.isFailure -> {
+                            updateStatus = "Ошибка: ${result.exceptionOrNull()?.message}"
+                        }
+                        release == null -> {
+                            updateStatus = "Установлена последняя версия (${updateManager.currentVersion})"
+                        }
+                        else -> {
+                            updateStatus = "Найден ${release.tagName} (${release.apkName}), скачиваю…"
+                            val ok = updateManager.downloadAndInstall(release)
+                            if (ok) {
+                                updateStatus = "Запущена установка ${release.tagName}"
+                            } else {
+                                updateStatus = "Скачивание не удалось — проверьте интернет/GitHub"
+                            }
+                        }
+                    }
+                    isUpdating = false
+                }
+            }, enabled = !isUpdating) {
+                Text("Проверить обновления")
+            }
+            if (updateStatus != null) {
+                Text(
+                    text = updateStatus ?: "",
+                    color = if (updateStatus?.contains("Ошибка") == true || updateStatus?.contains("не удалось") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Divider(modifier = Modifier.padding(vertical = 8.dp))
+
             // Системные действия
             Button(onClick = {
                 // Открываем системный экран «Приложения по умолчанию» -> Цифровой помощник
@@ -120,7 +166,8 @@ fun SettingsScreen(repository: Repository) {
 
             Spacer(modifier = Modifier.weight(1f))
 
-            Text("Версия 1.0", style = MaterialTheme.typography.bodySmall)
+            Text("Версия ${updateManager.currentVersion}", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
+// end settings screen (update check wired)
