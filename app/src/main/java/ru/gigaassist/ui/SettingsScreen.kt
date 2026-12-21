@@ -34,6 +34,9 @@ fun SettingsScreen(repository: Repository) {
     var voiceMode by remember { mutableStateOf(0) } // 0 - системный, 1 - on-device STT
     var ttsInChat by remember { mutableStateOf(false) }
 
+    // Первый запуск: показываем только ключ + статус (не пустая простыня). Остальное — после первого действия.
+    var showAll by remember { mutableStateOf(repository.getApiKey().isNullOrBlank().not()) }
+
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Настройки GigaAssist") })
@@ -61,6 +64,7 @@ fun SettingsScreen(repository: Repository) {
                     // TODO: Вызов OAuth-обмена ключа на access token
                     isChecking = false
                     tokenStatus = "Токен получен (заглушка)"
+                    showAll = true
                 }, enabled = !isChecking) {
                     Text("Проверить")
                 }
@@ -68,6 +72,7 @@ fun SettingsScreen(repository: Repository) {
                     repository.clearCredentials()
                     apiKey = ""
                     tokenStatus = "Ключ сброшен"
+                    showAll = false
                 }) {
                     Text("Сбросить ключ")
                 }
@@ -79,89 +84,91 @@ fun SettingsScreen(repository: Repository) {
                 )
             }
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+            if (showAll) {
+                Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // Раздел голосового ввода
-            Text("Голосовой ввод", style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = voiceMode == 0, onClick = { voiceMode = 0 })
-                Text("Системный распознаватель")
-                Spacer(Modifier.width(16.dp))
-                RadioButton(selected = voiceMode == 1, onClick = { voiceMode = 1 })
-                Text("On-device STT")
-            }
+                // Раздел голосового ввода
+                Text("Голосовой ввод", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = voiceMode == 0, onClick = { voiceMode = 0 })
+                    Text("Системный распознаватель")
+                    Spacer(Modifier.width(16.dp))
+                    RadioButton(selected = voiceMode == 1, onClick = { voiceMode = 1 })
+                    Text("On-device STT")
+                }
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+                Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // Озвучка в чате
-            Text("Озвучка ответов", style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = ttsInChat, onCheckedChange = { ttsInChat = it })
-                Text("Озвучка ответов в чате")
-            }
+                // Озвучка в чате
+                Text("Озвучка ответов", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = ttsInChat, onCheckedChange = { ttsInChat = it })
+                    Text("Озвучка ответов в чате")
+                }
 
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
+                Divider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // Обновления
-            Text("Обновления", style = MaterialTheme.typography.titleMedium)
-            Button(onClick = {
-                scope.launch {
-                    isUpdating = true
-                    updateStatus = "Проверка обновлений…"
-                    val result = updateManager.checkForUpdate()
-                    val release = result.getOrNull()
-                    when {
-                        result.isFailure -> {
-                            updateStatus = "Ошибка: ${result.exceptionOrNull()?.message}"
-                        }
-                        release == null -> {
-                            updateStatus = "Установлена последняя версия (${updateManager.currentVersion})"
-                        }
-                        else -> {
-                            updateStatus = "Найден ${release.tagName} (${release.apkName}), скачиваю…"
-                            val ok = updateManager.downloadAndInstall(release)
-                            if (ok) {
-                                updateStatus = "Запущена установка ${release.tagName}"
-                            } else {
-                                updateStatus = "Скачивание не удалось — проверьте интернет/GitHub"
+                // Обновления
+                Text("Обновления", style = MaterialTheme.typography.titleMedium)
+                Button(onClick = {
+                    scope.launch {
+                        isUpdating = true
+                        updateStatus = "Проверка обновлений…"
+                        val result = updateManager.checkForUpdate()
+                        val release = result.getOrNull()
+                        when {
+                            result.isFailure -> {
+                                updateStatus = "Ошибка: ${result.exceptionOrNull()?.message}"
+                            }
+                            release == null -> {
+                                updateStatus = "Установлена последняя версия (${updateManager.currentVersion})"
+                            }
+                            else -> {
+                                updateStatus = "Найден ${release.tagName} (${release.apkName}), скачиваю…"
+                                val ok = updateManager.downloadAndInstall(release)
+                                if (ok) {
+                                    updateStatus = "Запущена установка ${release.tagName}"
+                                } else {
+                                    updateStatus = "Скачивание не удалось — проверьте интернет/GitHub"
+                                }
                             }
                         }
+                        isUpdating = false
                     }
-                    isUpdating = false
+                }, enabled = !isUpdating) {
+                    Text("Проверить обновления")
                 }
-            }, enabled = !isUpdating) {
-                Text("Проверить обновления")
-            }
-            if (updateStatus != null) {
-                Text(
-                    text = updateStatus ?: "",
-                    color = if (updateStatus?.contains("Ошибка") == true || updateStatus?.contains("не удалось") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Divider(modifier = Modifier.padding(vertical = 8.dp))
-
-            // Системные действия
-            Button(onClick = {
-                // Открываем системный экран «Приложения по умолчанию» -> Цифровой помощник
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                intent.data = Uri.fromParts("package", context.packageName, null)
-                context.startActivity(intent)
-            }) {
-                Text("Выбрать GigaAssist помощником")
-            }
-
-            Button(onClick = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                    intent.data = Uri.parse("package:${context.packageName}")
-                    context.startActivity(intent)
-                } else {
-                    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                    context.startActivity(intent)
+                if (updateStatus != null) {
+                    Text(
+                        text = updateStatus ?: "",
+                        color = if (updateStatus?.contains("Ошибка") == true || updateStatus?.contains("не удалось") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                    )
                 }
-            }) {
-                Text("Выключить оптимизацию батареи")
+
+                Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+                // Системные действия
+                Button(onClick = {
+                    // Открываем системный экран «Приложения по умолчанию» -> Цифровой помощник
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    intent.data = Uri.fromParts("package", context.packageName, null)
+                    context.startActivity(intent)
+                }) {
+                    Text("Выбрать GigaAssist помощником")
+                }
+
+                Button(onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                        intent.data = Uri.parse("package:${context.packageName}")
+                        context.startActivity(intent)
+                    } else {
+                        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        context.startActivity(intent)
+                    }
+                }) {
+                    Text("Выключить оптимизацию батареи")
+                }
             }
 
             Spacer(modifier = Modifier.weight(1f))
