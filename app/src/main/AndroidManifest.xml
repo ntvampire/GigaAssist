@@ -17,27 +17,24 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GigaAssist">
 
-        <!-- MainActivity: вход в настройки (лаунчер НЕ чат — чат открывается долгим «Домой» через AssistantActivity/ASSIST; полноценное приложение-помощник = оверлей + чат, не launcher-чат) -->
-        <activity
-            android:name=".ui.MainActivity"
-            android:exported="true"
-            android:theme="@style/Theme.GigaAssist.NoActionBar">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- AssistantActivity: полный экран чата (ACTION_ASSIST — вызов долгим «Домой»; сюда же шестерёнка настроек из чата) -->
+        <!-- AssistantActivity: полноценный чат-бот из меню приложений (MAIN/LAUNCHER, как Gemini/DeepSeek: тап по иконке = чат) + ACTION_ASSIST (долгое «Домой») + шестерёнка настроек внутри чата -->
         <activity
             android:name=".ui.AssistantActivity"
             android:exported="true"
             android:theme="@style/Theme.GigaAssist.NoActionBar">
             <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- MainActivity: экран настроек (без лаунчера; вход — шестерёнка в чате → SettingsActivity). Оставлен для обратной совместимости deep-link, не является точкой входа. -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GigaAssist.NoActionBar" />
 
         <!-- VoiceInteractionService: Регистрация в системе как цифрового помощника -->
         <service
