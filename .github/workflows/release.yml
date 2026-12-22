@@ -31,7 +31,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Install Android SDK (cmdline-tools + sdkmanager, no third-party action)
+      - name: Install Android SDK
         run: |
           set -euo pipefail
           curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" \
@@ -44,20 +44,22 @@ jobs:
             "platforms;android-${{ env.ANDROID_PLATFORM }}" \
             "build-tools;${{ env.ANDROID_BUILD_TOOLS }}"
 
-      - name: Decode release keystore into runner temp (never in repo, never in logs)
+      - name: Decode release keystore into runner temp
         run: |
           set -euo pipefail
-          echo "${{ secrets.RELEASE_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/gigaassist-release.jks"
+          echo "${RELEASE_KEYSTORE_BASE64}" | base64 -d > "$RUNNER_TEMP/gigaassist-release.jks"
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
 
-      - name: Resolve app versionName (authoritative for the APK file name, works for tag push and dispatch)
+      - name: Resolve app versionName
+        id: version
         run: |
           set -euo pipefail
-          GRADLE_VER="$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)"
-          echo "APP_VERSION=$GRADLE_VER" >> "$GITHUB_ENV"
+          VER="$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)"
+          echo "APP_VERSION=$VER" >> "$GITHUB_ENV"
+          echo "app_version=$VER" >> "$GITHUB_OUTPUT"
 
-      - name: Fail fast (tag push only): version tag and versionName must agree
+      - name: Fail fast on tag push when tag and versionName disagree
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           set -euo pipefail
@@ -78,12 +80,9 @@ jobs:
       - name: Rename APK to GigaAssist-v<versionName>.apk
         run: cp "app/build/outputs/apk/release/app-release.apk" "GigaAssist-v${APP_VERSION}.apk"
 
-      - name: Upload to GitHub Release (create or update)
+      - name: Upload to GitHub Release
         run: |
           set -euo pipefail
-          # Тег и имя APK всегда выводим из versionName (APP_VERSION), а не из GITHUB_REF_NAME:
-          # на branch-push (main) GITHUB_REF_NAME = "main", на tag-push = "v1.1.7" — прямое
-          # использование давало «GigaAssist-vmain.apk» / «GigaAssist-vv1.1.7.apk» и роняло шаг.
           TAG="v${APP_VERSION}"
           APK="GigaAssist-v${APP_VERSION}.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
@@ -91,7 +90,7 @@ jobs:
           else
             gh release create "$TAG" "$APK" \
               --title "GigaAssist ${TAG} (signed release)" \
-              --notes "Подписанный release-APK для установки на устройство.`n`nИмя файла: ${APK} (универсальный APK: arm64-v8a/armeabi-v7a/x86/x86_64).`n`nСборка и подпись выполнены этим workflow: keystore из secret RELEASE_KEYSTORE_BASE64 (в runner temp, в репо и в логах не хранится), пароли только из secrets."
+              --notes "Signed release APK for install. File: ${APK} (universal: arm64-v8a/armeabi-v7a/x86/x86_64). Built and signed by this workflow from GitHub secrets."
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
