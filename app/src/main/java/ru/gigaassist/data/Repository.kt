@@ -41,4 +41,18 @@ class Repository(private val context: Context) {
     }
 
     fun getAccessToken(): String? = sharedPrefs.getString("access_token", null)
+
+    // Настройки голосового ввода: 0 - системный, 1 - on-device STT
+    fun saveVoiceMode(mode: Int) {
+        sharedPrefs.edit().putInt("voice_mode", mode).apply()
+    }
+
+    fun getVoiceMode(): Int = sharedPrefs.getInt("voice_mode", 0)
+
+    // Настройки озвучки ответов в чате
+    fun saveTtsInChat(enabled: Boolean) {
+        sharedPrefs.edit().putBoolean("tts_in_chat", enabled).apply()
+    }
+
+    fun getTtsInChat(): Boolean = sharedPrefs.getBoolean("tts_in_chat", false)
 }

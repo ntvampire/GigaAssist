@@ -112,7 +112,9 @@ class AssistantActivity : ComponentActivity() {
                             lastQuestion = input
                             input = ""
                         }
-                    }, modifier = Modifier.fillMaxHeight()) { Text("Отправить") }
+                    }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+                        Icon(Icons.Default.Send, contentDescription = "Отправить")
+                    }
                 }
             }
         }

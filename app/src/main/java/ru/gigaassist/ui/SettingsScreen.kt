@@ -37,18 +37,33 @@ fun SettingsScreen(repository: Repository) {
     // Первый запуск: показываем только ключ + статус (не пустая простыня). Остальное — после первого действия.
     var showAll by remember { mutableStateOf(repository.getApiKey().isNullOrBlank().not()) }
 
+    // Загрузка сохраненных настроек при первом входе
+    LaunchedEffect(Unit) {
+        voiceMode = repository.getVoiceMode()
+        ttsInChat = repository.getTtsInChat()
+    }
+
+    // Сохранение настроек при изменении
+    LaunchedEffect(voiceMode) {
+        repository.saveVoiceMode(voiceMode)
+    }
+    LaunchedEffect(ttsInChat) {
+        repository.saveTtsInChat(ttsInChat)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("Настройки GigaAssist") })
         }
     ) { paddingValues ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
             // Стартовый вид: ключ + статус. Остальное — после первого показа (не пустая простыня).
             Text("Ключ cloud.ru", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
@@ -184,4 +199,3 @@ fun SettingsScreen(repository: Repository) {
         }
     }
 }
-// end settings screen (update check wired)
