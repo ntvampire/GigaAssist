@@ -149,7 +149,7 @@ class AssistantActivity : ComponentActivity() {
     }
 
     private fun openSettings() {
-        val intent = Intent(this, SettingsActivity::class.java)
+        val intent = Intent(this, MainActivity::class.java)
         startActivity(intent)
     }
 }

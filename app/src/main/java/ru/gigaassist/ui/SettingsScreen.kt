@@ -3,10 +3,7 @@ package ru.gigaassist.ui
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.*
@@ -18,18 +15,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ru.gigaassist.data.Repository
 import ru.gigaassist.update.UpdateManager
-import ru.gigaassist.ui.theme.GigaAssistTheme
-
-class SettingsActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-            GigaAssistTheme {
-                SettingsScreen(repository = Repository(applicationContext))
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

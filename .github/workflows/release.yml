@@ -81,8 +81,11 @@ jobs:
       - name: Upload to GitHub Release (create or update)
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
-          APK="GigaAssist-v${TAG}.apk"
+          # Тег и имя APK всегда выводим из versionName (APP_VERSION), а не из GITHUB_REF_NAME:
+          # на branch-push (main) GITHUB_REF_NAME = "main", на tag-push = "v1.1.7" — прямое
+          # использование давало «GigaAssist-vmain.apk» / «GigaAssist-vv1.1.7.apk» и роняло шаг.
+          TAG="v${APP_VERSION}"
+          APK="GigaAssist-v${APP_VERSION}.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
