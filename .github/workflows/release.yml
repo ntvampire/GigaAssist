@@ -63,7 +63,10 @@ jobs:
           fi
 
       - name: Build signed release APK
-        run: ./gradlew assembleRelease --console=plain --no-daemon
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          bash ./gradlew assembleRelease --console=plain --no-daemon
         env:
           RELEASE_KEYSTORE_PATH: ${{ env.KS_PATH }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
