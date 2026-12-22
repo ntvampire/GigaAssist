@@ -11,16 +11,9 @@ on:
 permissions:
   contents: write
 
-env:
-  JAVA_VERSION: '17'
-  ANDROID_BUILD_TOOLS: '34.0.0'
-  ANDROID_PLATFORM: '34'
-
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: ${{ runner.temp }}/android-sdk
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,35 +22,35 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
+          java-version: '17'
 
       - name: Install Android SDK
         run: |
           set -euo pipefail
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
           curl -fsSL -o "$RUNNER_TEMP/cmdline-tools.zip" \
             "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
           unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
           mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-${{ env.ANDROID_PLATFORM }}" \
-            "build-tools;${{ env.ANDROID_BUILD_TOOLS }}"
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
       - name: Decode release keystore into runner temp
         run: |
           set -euo pipefail
           echo "${RELEASE_KEYSTORE_BASE64}" | base64 -d > "$RUNNER_TEMP/gigaassist-release.jks"
+          echo "KS_PATH=$RUNNER_TEMP/gigaassist-release.jks" >> "$GITHUB_ENV"
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
 
-      - name: Resolve app versionName
-        id: version
+      - name: Resolve app versionName (authoritative for APK file name)
         run: |
           set -euo pipefail
           VER="$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | head -1 | cut -d'"' -f2)"
           echo "APP_VERSION=$VER" >> "$GITHUB_ENV"
-          echo "app_version=$VER" >> "$GITHUB_OUTPUT"
 
       - name: Fail fast on tag push when tag and versionName disagree
         if: startsWith(github.ref, 'refs/tags/')
@@ -72,7 +65,7 @@ jobs:
       - name: Build signed release APK
         run: ./gradlew assembleRelease --console=plain --no-daemon
         env:
-          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/gigaassist-release.jks
+          RELEASE_KEYSTORE_PATH: ${{ env.KS_PATH }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
@@ -80,7 +73,7 @@ jobs:
       - name: Rename APK to GigaAssist-v<versionName>.apk
         run: cp "app/build/outputs/apk/release/app-release.apk" "GigaAssist-v${APP_VERSION}.apk"
 
-      - name: Upload to GitHub Release
+      - name: Upload to GitHub Release (create or update)
         run: |
           set -euo pipefail
           TAG="v${APP_VERSION}"
@@ -90,7 +83,7 @@ jobs:
           else
             gh release create "$TAG" "$APK" \
               --title "GigaAssist ${TAG} (signed release)" \
-              --notes "Signed release APK for install. File: ${APK} (universal: arm64-v8a/armeabi-v7a/x86/x86_64). Built and signed by this workflow from GitHub secrets."
+              --notes "Signed release APK for install. File: ${APK} (universal arm64-v8a/armeabi-v7a/x86/x86_64). Built and signed by this workflow from GitHub secrets."
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
