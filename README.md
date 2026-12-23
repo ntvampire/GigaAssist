@@ -26,6 +26,16 @@
    ```powershell
    & "D:\Projects\AndroidSDK\build-tools\34.0.0\apksigner.bat" verify --print-certs "app\build\outputs\apk\release\app-release.apk"
    ```
+6. **Сборка и отладка в CI (GitHub Actions):**
+   * Релизный воркфлоу запускается автоматически при `push` в ветку `main` или при создании тега `v*`, а также вручную через `workflow_dispatch`.
+   * Если сборка падает, логи Gradle сохраняются в артефакт `build-logs` (файл `build.log`). Скачать его можно на вкладке **Summary** упавшего прогона в разделе **Artifacts**.
+   * Для диагностики среды сборки воркфлоу выводит версии Java, SDK и Gradle перед началом компиляции.
+   * Переменные окружения для локальной сборки релиза (должны быть заданы в процессе сборки, не в файлах проекта):
+     * `RELEASE_KEYSTORE_PATH` — путь к keystore-файлу.
+     * `RELEASE_KEYSTORE_PASSWORD` — пароль от хранилища ключей.
+     * `RELEASE_KEY_ALIAS` — алиас ключа подписи.
+     * `RELEASE_KEY_PASSWORD` — пароль от приватного ключа.
+   * В репозитории эти значения не хранятся; в CI они передаются через GitHub Secrets (`RELEASE_KEYSTORE_BASE64` и пароли).
 6. Публикация для проверки на устройстве (релиз в GitHub с подписанным APK):
    ```powershell
    gh release create v1.1.0 "app\build\outputs\apk\release\app-release.apk" --title "GigaAssist 1.1.0" --notes "..."
