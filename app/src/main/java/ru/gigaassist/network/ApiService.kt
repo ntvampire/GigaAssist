@@ -1,20 +1,22 @@
 package ru.gigaassist.network
 
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
-import retrofit2.http.Field
-import retrofit2.http.FormUrlEncoded
+import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.POST
 
 interface ApiService {
-    @FormUrlEncoded
-    @POST(NetworkConstants.AUTH_ENDPOINT)
-    suspend fun getAccessToken(
-        @Field("grant_type") grantType: String = "client_credentials",
-        @Field("scope") scope: String = NetworkConstants.SCOPE,
-        @Field("api_key") apiKey: String
-    ): Response<TokenResponse>
+    /** Проверка API-ключа: список доступных моделей Cloud.ru Foundation Models. */
+    @GET(NetworkConstants.MODELS_ENDPOINT)
+    suspend fun getModels(
+        @Header("Authorization") authorization: String
+    ): Response<ResponseBody>
 
     @POST(NetworkConstants.CHAT_COMPLETIONS_ENDPOINT)
-    suspend fun sendMessage(@Body request: ChatCompletionRequest): Response<ChatCompletionResponse>
+    suspend fun sendMessage(
+        @Header("Authorization") authorization: String,
+        @Body request: ChatCompletionRequest
+    ): Response<ChatCompletionResponse>
 }

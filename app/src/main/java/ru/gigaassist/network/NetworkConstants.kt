@@ -1,20 +1,17 @@
 package ru.gigaassist.network
 
 /**
- * Константы для работы с GigaChat API (cloud.ru).
- * Значения необходимо актуализировать согласно официальной документации cloud.ru на момент реализации.
+ * Константы Cloud.ru Foundation Models (OpenAI-совместимый API).
+ * Авторизация: заголовок `Authorization: Bearer <API-ключ cloud.ru>`, без OAuth-обмена.
  */
 object NetworkConstants {
-    // TODO: Заменить на актуальные URL из документации cloud.ru
-    const val BASE_URL = "https://api.gigachat.cloud.ru/v1/"
-    const val AUTH_ENDPOINT = "oauth/token"
+    const val BASE_URL = "https://foundation-models.api.cloud.ru/v1/"
+    const val MODELS_ENDPOINT = "models"
     const val CHAT_COMPLETIONS_ENDPOINT = "chat/completions"
-
-    // Область видимости для токена
-    const val SCOPE = "GIGACHAT_API_B2B"
+    const val MODEL = "GigaChat/GigaChat-4-708B-A41"
 
     // Таймауты (секунды)
-    const val CONNECT_TIMEOUT = 10L
-    const val READ_TIMEOUT = 10L
-    const val WRITE_TIMEOUT = 10L
+    const val CONNECT_TIMEOUT = 15L
+    const val READ_TIMEOUT = 60L
+    const val WRITE_TIMEOUT = 30L
 }

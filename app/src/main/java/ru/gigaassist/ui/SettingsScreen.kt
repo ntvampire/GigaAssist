@@ -1,9 +1,12 @@
 package ru.gigaassist.ui
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -15,6 +18,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ru.gigaassist.data.Repository
+import ru.gigaassist.network.GigaChatClient
 import ru.gigaassist.update.UpdateManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -23,6 +27,7 @@ fun SettingsScreen(repository: Repository) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val updateManager = remember { UpdateManager(context, "ntvampire", "GigaAssist") }
+    val gigaChatClient = remember { GigaChatClient(context.applicationContext, repository) }
 
     // Поле всегда пустое при открытии: сохранённый ключ не показываем в интерфейсе.
     var apiKey by remember { mutableStateOf("") }
@@ -88,16 +93,23 @@ fun SettingsScreen(repository: Repository) {
                             return@Button
                         }
                         isChecking = true
-                        tokenStatus = "Проверка…"
+                        tokenStatus = "Проверка ключа…"
                         if (key.isNotEmpty()) {
                             repository.saveApiKey(key)
                             hasSavedKey = true
                             apiKey = ""
                         }
-                        // TODO: Вызов OAuth-обмена ключа на access token
-                        isChecking = false
-                        tokenStatus = "Токен получен (заглушка)"
-                        showAll = true
+                        scope.launch {
+                            val candidate = key.ifEmpty { repository.getApiKey().orEmpty() }
+                            val result = gigaChatClient.verifyApiKey(candidate)
+                            tokenStatus = if (result.isSuccess) {
+                                "Ключ проверен: API доступен"
+                            } else {
+                                "Ошибка проверки ключа: ${result.exceptionOrNull()?.message}"
+                            }
+                            isChecking = false
+                            showAll = true
+                        }
                     }, enabled = !isChecking) {
                         Text("Проверить")
                     }
@@ -114,7 +126,7 @@ fun SettingsScreen(repository: Repository) {
                 if (tokenStatus != null) {
                     Text(
                         text = tokenStatus ?: "",
-                        color = if (tokenStatus?.contains("ошибка") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                        color = if (tokenStatus?.contains("Ошибка", ignoreCase = true) == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -158,20 +170,22 @@ fun SettingsScreen(repository: Repository) {
                                     val newer = updateManager.findNewerReleaseFromList()
                                     if (newer != null) {
                                         updateStatus = "Найден ${newer.tagName} (${newer.apkName}), скачиваю…"
-                                        val ok = updateManager.downloadAndInstall(newer)
-                                        updateStatus = if (ok) "Запущена установка ${newer.tagName}" else "Скачивание не удалось — проверьте интернет/GitHub"
+                                        val installResult = updateManager.downloadAndInstall(newer)
+                                        updateStatus = installResult.fold(
+                                            onSuccess = { "Запущена установка ${newer.tagName}" },
+                                            onFailure = { it.message ?: "Не удалось скачать обновление" }
+                                        )
                                     } else {
                                         updateStatus = "Установлена последняя версия (${updateManager.currentVersion})"
                                     }
                                 }
                                 else -> {
                                     updateStatus = "Найден ${release.tagName} (${release.apkName}), скачиваю…"
-                                    val ok = updateManager.downloadAndInstall(release)
-                                    if (ok) {
-                                        updateStatus = "Запущена установка ${release.tagName}"
-                                    } else {
-                                        updateStatus = "Скачивание не удалось — проверьте интернет/GitHub"
-                                    }
+                                    val installResult = updateManager.downloadAndInstall(release)
+                                    updateStatus = installResult.fold(
+                                        onSuccess = { "Запущена установка ${release.tagName}" },
+                                        onFailure = { it.message ?: "Не удалось скачать обновление" }
+                                    )
                                 }
                             }
                             isUpdating = false
@@ -182,7 +196,10 @@ fun SettingsScreen(repository: Repository) {
                     if (updateStatus != null) {
                         Text(
                             text = updateStatus ?: "",
-                            color = if (updateStatus?.contains("Ошибка") == true || updateStatus?.contains("не удалось") == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                            color = if (updateStatus?.contains("Ошибка", ignoreCase = true) == true ||
+                                updateStatus?.contains("не удалось", ignoreCase = true) == true ||
+                                updateStatus?.contains("Разрешите", ignoreCase = true) == true
+                            ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -200,12 +217,20 @@ fun SettingsScreen(repository: Repository) {
 
                     Button(onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-                            intent.data = Uri.parse("package:${context.packageName}")
-                            context.startActivity(intent)
+                            val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+                            if (powerManager.isIgnoringBatteryOptimizations(context.packageName)) {
+                                Toast.makeText(context, "Оптимизация батареи уже отключена", Toast.LENGTH_SHORT).show()
+                            } else {
+                                try {
+                                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                    intent.data = Uri.parse("package:${context.packageName}")
+                                    context.startActivity(intent)
+                                } catch (e: Exception) {
+                                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                }
+                            }
                         } else {
-                            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                            context.startActivity(intent)
+                            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                         }
                     }) {
                         Text("Выключить оптимизацию батареи")

@@ -136,18 +136,15 @@ class GigaAssistSession(
         answerState.value = "Думаю…"
         scope.launch {
             try {
-                if (repository.getAccessToken() == null) {
-                    gigaChatClient.refreshToken()
-                }
                 val prompt = "Ты цифровой помощник GigaAssist. Отвечай коротко. Контекст экрана (текст): $screenText"
                 val response = gigaChatClient.sendMessage(prompt, imageBase64 = imageBase64)
                 val answer = response.getOrNull()?.choices?.firstOrNull()?.message?.content?.toString()
-                    ?: "Не удалось получить ответ от ассистента."
+                    ?: "Не удалось получить ответ: ${response.exceptionOrNull()?.message ?: "пустой ответ"}"
                 answerState.value = answer
                 ensureTts()
                 tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "GIGA_ANSWER")
             } catch (e: Exception) {
-                answerState.value = "Сеть ограничена, ответ недоступен. Проверьте интернет/белые списки."
+                answerState.value = "Сеть ограничена, ответ недоступен. ${e.message ?: ""}".trim()
             } finally {
                 inFlight.value = false
             }

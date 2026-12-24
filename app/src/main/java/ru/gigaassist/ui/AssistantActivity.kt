@@ -125,17 +125,14 @@ class AssistantActivity : ComponentActivity() {
         inFlightSetter(true)
         scope.launch {
             try {
-                if (repository.getAccessToken() == null) {
-                    gigaChatClient.refreshToken()
-                }
                 val prompt = "Ты цифровой помощник GigaAssist. Отвечай коротко. Контекст экрана: $screenContext. Вопрос: $question"
                 val response = gigaChatClient.sendMessage(prompt, imageBase64 = null)
                 val answer = response.getOrNull()?.choices?.firstOrNull()?.message?.content?.toString()
-                    ?: "Не удалось получить ответ от ассистента."
+                    ?: "Не удалось получить ответ: ${response.exceptionOrNull()?.message ?: "пустой ответ"}"
                 messages.add(ChatMessage("assistant", answer))
                 speak(answer)
             } catch (e: Exception) {
-                val msg = "Сеть ограничена, ответ недоступен."
+                val msg = "Сеть ограничена, ответ недоступен. ${e.message ?: ""}".trim()
                 messages.add(ChatMessage("assistant", msg))
                 speak(msg)
             } finally {

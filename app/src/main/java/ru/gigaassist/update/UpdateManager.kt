@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -103,10 +102,10 @@ class UpdateManager(
     }
 
     /**
-     * Скачивает APK релиза во внутренний кэш и запускает установку.
-     * Возвращает true при успешном запуске установки.
+     * Скачивает APK релиза во внутренний кэш и запускает системный установщик.
+     * Возвращает успех только если установщик реально запущен; текст ошибки — в исключении Result.
      */
-    suspend fun downloadAndInstall(release: ReleaseInfo): Boolean = withContext(Dispatchers.IO) {
+    suspend fun downloadAndInstall(release: ReleaseInfo): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val apkFile = File(context.cacheDir, "update-${release.tagName}.apk")
             val request = Request.Builder().url(release.apkUrl).get().build()
@@ -121,18 +120,15 @@ class UpdateManager(
             if (apkFile.length() == 0L) {
                 throw Exception("Скачан пустой APK")
             }
-            installApk(apkFile)
-            true
-        }.getOrElse { e ->
-            withContext(Dispatchers.Main) {
-                Toast.makeText(context, "Обновление не удалось: ${e.message}", Toast.LENGTH_LONG).show()
+            val started = withContext(Dispatchers.Main) { installApk(apkFile) }
+            if (!started) {
+                throw Exception("Разрешите установку из этого источника и повторите")
             }
-            false
         }
     }
 
-    private fun installApk(apkFile: File) {
-        if (!apkFile.exists()) return
+    private fun installApk(apkFile: File): Boolean {
+        if (!apkFile.exists()) return false
         val apkUri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.fileprovider",
@@ -149,11 +145,11 @@ class UpdateManager(
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }
                 context.startActivity(settings)
-                Toast.makeText(context, "Разрешите установку из этого источника и повторите", Toast.LENGTH_LONG).show()
-                return
+                return false
             }
         }
         context.startActivity(intent)
+        return true
     }
 
     private fun isNewerVersion(remote: String, local: String): Boolean {
