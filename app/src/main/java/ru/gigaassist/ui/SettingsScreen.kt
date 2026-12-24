@@ -101,7 +101,7 @@ fun SettingsScreen(repository: Repository) {
 
                 // Выравнивание пунктов и чекбоксов единое: подпись в weight(1f), радио/чекбокс фиксированной ширины, всё по центру по вертикали — не «прыгает».
                 if (showAll) {
-                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     Text("Голосовой ввод", style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -111,7 +111,7 @@ fun SettingsScreen(repository: Repository) {
                         Text("On-device STT", modifier = Modifier.weight(1f))
                     }
 
-                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     Text("Озвучка ответов", style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -119,7 +119,7 @@ fun SettingsScreen(repository: Repository) {
                         Text("Озвучка ответов в чате", modifier = Modifier.weight(1f))
                     }
 
-                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     // Обновления
                     Text("Обновления", style = MaterialTheme.typography.titleMedium)
@@ -167,7 +167,7 @@ fun SettingsScreen(repository: Repository) {
                         )
                     }
 
-                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     // Системные действия
                     Button(onClick = {
