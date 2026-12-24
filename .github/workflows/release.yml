@@ -57,7 +57,15 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew assembleRelease --console=plain --no-daemon 2>&1 | tee build.log
+          for attempt in 1 2 3; do
+            echo "=== Build attempt $attempt ==="
+            if ./gradlew assembleRelease --console=plain --no-daemon 2>&1 | tee build.log; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in 20s..."
+            sleep 20
+          done
+          exit 1
         env:
           RELEASE_KEYSTORE_PATH: ${{ env.KS_PATH }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}

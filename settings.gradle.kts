@@ -1,5 +1,10 @@
 pluginManagement {
     repositories {
+        // На CI репозиторий Maven Central периодически отдаёт 429 Too Many Requests.
+        // Зеркало Google подключается только в CI и ставится перед mavenCentral.
+        if (System.getenv("CI") == "true") {
+            maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -14,6 +19,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        if (System.getenv("CI") == "true") {
+            maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         google()
         mavenCentral()
     }
