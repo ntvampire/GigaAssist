@@ -70,7 +70,6 @@ class AssistantActivity : ComponentActivity() {
         // TODO: v1 — из активности нет AssistStructure, контекст экрана заглушен.
         // Живой контекст придёт из VoiceInteractionService.onHandleAssist (парсер готов).
         var screenContext by remember { mutableStateOf("Контекст экрана недоступен из активности.") }
-        var lastQuestion by remember { mutableStateOf("") }
         val scope = remember { CoroutineScope(Dispatchers.Main) }
 
         Scaffold(
@@ -95,12 +94,6 @@ class AssistantActivity : ComponentActivity() {
                         Text("$label: ${msg.text}", modifier = Modifier.padding(vertical = 4.dp))
                     }
                 }
-                AssistOverlayPanel(
-                    answer = if (inFlight) "Думаю…" else messages.lastOrNull { it.role == "assistant" }?.text ?: "",
-                    inFlight = inFlight,
-                    onOpenChat = {},
-                    onRetry = { if (lastQuestion.isNotEmpty()) sendQuestion(lastQuestion, screenContext, messages, scope, inFlightSetter = { inFlight = it }) }
-                )
                 Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = input,
@@ -111,7 +104,6 @@ class AssistantActivity : ComponentActivity() {
                     Button(onClick = {
                         if (input.isNotBlank()) {
                             sendQuestion(input, screenContext, messages, scope) { inFlight = it }
-                            lastQuestion = input
                             input = ""
                         }
                     }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {

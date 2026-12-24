@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import ru.gigaassist.data.Repository
@@ -23,7 +24,9 @@ fun SettingsScreen(repository: Repository) {
     val scope = rememberCoroutineScope()
     val updateManager = remember { UpdateManager(context, "ntvampire", "GigaAssist") }
 
-    var apiKey by remember { mutableStateOf(repository.getApiKey() ?: "") }
+    // Поле всегда пустое при открытии: сохранённый ключ не показываем в интерфейсе.
+    var apiKey by remember { mutableStateOf("") }
+    var hasSavedKey by remember { mutableStateOf(!repository.getApiKey().isNullOrBlank()) }
     var isChecking by remember { mutableStateOf(false) }
     var tokenStatus by remember { mutableStateOf<String?>(null) }
 
@@ -35,7 +38,7 @@ fun SettingsScreen(repository: Repository) {
     var ttsInChat by remember { mutableStateOf(false) }
 
     // Первый запуск: показываем только ключ + статус (не пустая простыня). Остальное — после первого действия.
-    var showAll by remember { mutableStateOf(repository.getApiKey().isNullOrBlank().not()) }
+    var showAll by remember { mutableStateOf(hasSavedKey) }
 
     // Загрузка сохраненных настроек при первом входе
     LaunchedEffect(Unit) {
@@ -69,13 +72,28 @@ fun SettingsScreen(repository: Repository) {
                 OutlinedTextField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
-                    label = { Text("Введите API-ключ") },
+                    label = { Text(if (hasSavedKey) "API-ключ сохранён" else "Введите API-ключ") },
+                    placeholder = {
+                        if (hasSavedKey) Text("Ключ скрыт. Введите новый, чтобы заменить")
+                    },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
+                        val key = apiKey.trim()
+                        if (key.isEmpty() && !hasSavedKey) {
+                            tokenStatus = "Введите API-ключ"
+                            return@Button
+                        }
                         isChecking = true
                         tokenStatus = "Проверка…"
+                        if (key.isNotEmpty()) {
+                            repository.saveApiKey(key)
+                            hasSavedKey = true
+                            apiKey = ""
+                        }
                         // TODO: Вызов OAuth-обмена ключа на access token
                         isChecking = false
                         tokenStatus = "Токен получен (заглушка)"
@@ -86,6 +104,7 @@ fun SettingsScreen(repository: Repository) {
                     Button(onClick = {
                         repository.clearCredentials()
                         apiKey = ""
+                        hasSavedKey = false
                         tokenStatus = "Ключ сброшен"
                         showAll = false
                     }) {
