@@ -53,22 +53,11 @@ jobs:
             exit 1
           fi
 
-      - name: Diagnose build environment
-        run: |
-          set -euo pipefail
-          echo "=== Build Environment ==="
-          java -version
-          echo "ANDROID_HOME: $ANDROID_HOME"
-          ls -R "$ANDROID_HOME/cmdline-tools" || true
-          echo "Gradle wrapper version:"
-          ./gradlew --version --no-daemon | head -5
-          echo "=== End Environment ==="
-
       - name: Build signed release APK
         run: |
           set -euo pipefail
           chmod +x gradlew
-          bash ./gradlew assembleRelease --console=plain --no-daemon 2>&1 | tee build.log
+          ./gradlew assembleRelease --console=plain --no-daemon 2>&1 | tee build.log
         env:
           RELEASE_KEYSTORE_PATH: ${{ env.KS_PATH }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
