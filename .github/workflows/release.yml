@@ -59,7 +59,7 @@ jobs:
           echo "=== Build Environment ==="
           java -version
           echo "ANDROID_HOME: $ANDROID_HOME"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --version"
+          ls -R "$ANDROID_HOME/cmdline-tools" || true
           echo "Gradle wrapper version:"
           ./gradlew --version --no-daemon | head -5
           echo "=== End Environment ==="
